@@ -1,7 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import Board, { TileFace } from './Board';
 import Brand from './Brand';
-import Dice from './Dice';
 import { CHARACTER_DETAILS } from '../game/content';
 import {
   getCurrentPlayer,
@@ -197,6 +197,62 @@ function GameScreen({ game, onChange, onExit, onRematch }: GameScreenProps) {
   const currentPlayer = getCurrentPlayer(game);
   const remaining = getRemainingTiles(game);
   const endPosition = getEndPosition(game);
+  const [displayedDie, setDisplayedDie] = useState(game.dieValue);
+  const [isRolling, setIsRolling] = useState(false);
+  const rollIntervalRef = useRef<number | null>(null);
+  const rollTimeoutRef = useRef<number | null>(null);
+  const rollingRef = useRef(false);
+  const canRoll = game.phase === 'building'
+    ? game.buildStep === 'roll'
+    : game.phase === 'racing' && game.raceStep === 'roll' && !game.pendingCard;
+
+  useEffect(() => {
+    if (!rollingRef.current) {
+      setDisplayedDie(game.dieValue);
+    }
+  }, [game.dieValue]);
+
+  useEffect(() => () => {
+    if (rollIntervalRef.current !== null) {
+      window.clearInterval(rollIntervalRef.current);
+    }
+    if (rollTimeoutRef.current !== null) {
+      window.clearTimeout(rollTimeoutRef.current);
+    }
+  }, []);
+
+  function rollOnBoard() {
+    if (!canRoll || rollingRef.current) {
+      return;
+    }
+
+    rollingRef.current = true;
+    setIsRolling(true);
+    const result = rollDie();
+    const rollingGame = game;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setDisplayedDie(rollDie());
+
+    if (!reduceMotion) {
+      rollIntervalRef.current = window.setInterval(() => {
+        setDisplayedDie(rollDie());
+      }, 90);
+    }
+
+    rollTimeoutRef.current = window.setTimeout(() => {
+      if (rollIntervalRef.current !== null) {
+        window.clearInterval(rollIntervalRef.current);
+        rollIntervalRef.current = null;
+      }
+      rollTimeoutRef.current = null;
+      rollingRef.current = false;
+      setDisplayedDie(result);
+      setIsRolling(false);
+      onChange(rollingGame.phase === 'building'
+        ? rollBuildingDice(rollingGame, result)
+        : rollRaceDice(rollingGame, result));
+    }, reduceMotion ? 0 : 700);
+  }
 
   function confirmExit() {
     if (window.confirm('Start over with a new setup? The current game will be lost.')) {
@@ -209,16 +265,16 @@ function GameScreen({ game, onChange, onExit, onRematch }: GameScreenProps) {
       return `${game.drawnTiles.length} drawn ${game.drawnTiles.length === 1 ? 'tile is' : 'tiles are'} waiting. Choose any tile to place it on the next space.`;
     }
     if (remaining <= 6) {
-      return `Roll exactly ${remaining} to place the final ${remaining === 1 ? 'tile' : 'tiles'} and earn 5 bonus points.`;
+      return `Tap the board to roll exactly ${remaining} and place the final ${remaining === 1 ? 'tile' : 'tiles'} for 5 bonus points.`;
     }
-    return 'Roll the die, draw that many tiles, then place them one at a time.';
+    return 'Tap the board to roll, draw that many tiles, then place them one at a time.';
   }
 
   function racingInstruction(): string {
     if (game.raceStep === 'card' && game.pendingCard) {
       return `${currentPlayer.name} drew “${game.pendingCard.title}”. Follow the card to continue.`;
     }
-    return 'Roll and move along the trail. Reach or pass the red end tile to finish.';
+    return 'Tap the board to roll and move along the trail. Reach or pass the red end tile to finish.';
   }
 
   const phaseLabel = game.phase === 'building' ? 'Phase 1 · Build' : game.phase === 'racing' ? 'Phase 2 · Race' : 'Results';
@@ -247,7 +303,6 @@ function GameScreen({ game, onChange, onExit, onRematch }: GameScreenProps) {
               <h1>{currentPlayer.name}’s turn</h1>
               <p>{game.phase === 'building' ? buildingInstruction() : racingInstruction()}</p>
             </div>
-            <div className="dice-wrap"><Dice value={game.dieValue} /><span>{game.dieValue ? 'Last roll' : 'Ready to roll'}</span></div>
           </section>
 
           <div className="game-layout">
@@ -258,15 +313,8 @@ function GameScreen({ game, onChange, onExit, onRematch }: GameScreenProps) {
                   <strong>{game.phase === 'building' ? `${game.tiles.length} / ${game.totalTiles} tiles` : `Space ${currentPlayer.position} / ${endPosition}`}</strong>
                 </div>
                 <div className="progress-track" aria-label={`Game progress ${Math.round(progress)} percent`}><span style={{ width: `${progress}%` }} /></div>
-                <Board game={game} />
+                <Board game={game} dieValue={displayedDie} isRolling={isRolling} onRoll={rollOnBoard} />
               </section>
-
-              {game.phase === 'building' && game.buildStep === 'roll' && (
-                <section className={`action-panel ${remaining <= 6 ? 'exact-roll' : ''}`}>
-                  <div><strong>{remaining <= 6 ? `Exact roll: ${remaining}` : 'Ready to draw tiles?'}</strong><p>{remaining <= 6 ? 'Any other roll passes the turn without drawing.' : `There are ${remaining} spaces left on the track.`}</p></div>
-                  <button className="button button-primary button-large" onClick={() => onChange(rollBuildingDice(game, rollDie()))}>🎲 Roll to build</button>
-                </section>
-              )}
 
               {game.phase === 'building' && game.buildStep === 'place' && (
                 <section className="action-panel draw-panel">
@@ -279,19 +327,6 @@ function GameScreen({ game, onChange, onExit, onRematch }: GameScreenProps) {
                       </button>
                     ))}
                   </div>
-                </section>
-              )}
-
-              {game.phase === 'racing' && (
-                <section className="action-panel">
-                  <div><strong>{game.raceStep === 'card' ? 'Card waiting' : 'Ready for the next roll?'}</strong><p>{game.raceStep === 'card' ? 'Resolve the character card in the dialog.' : 'Honey and bee tiles score as soon as you land on them.'}</p></div>
-                  <button
-                    className="button button-primary button-large"
-                    disabled={game.raceStep === 'card'}
-                    onClick={() => onChange(rollRaceDice(game, rollDie()))}
-                  >
-                    🎲 Roll & move
-                  </button>
                 </section>
               )}
             </div>

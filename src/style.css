@@ -622,7 +622,7 @@ h3,
 .turn-banner {
   padding: 20px 24px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 18px;
   background: var(--panel);
@@ -659,22 +659,6 @@ h3,
   line-height: 1.5;
 }
 
-.dice-wrap {
-  min-width: 92px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-}
-
-.dice-wrap > span {
-  color: var(--muted);
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
 .dice {
   width: 70px;
   height: 70px;
@@ -688,6 +672,10 @@ h3,
   border-radius: 16px;
   box-shadow: 0 6px 0 #d8c9a5;
   transform: rotate(-4deg);
+}
+
+.dice.is-rolling {
+  animation: dice-roll 320ms linear infinite;
 }
 
 .dice .pip {
@@ -776,6 +764,60 @@ h3,
 
 .board-wrap {
   padding: 8px 18px 0;
+  border-radius: 12px;
+}
+
+.board-roll-control {
+  min-height: 92px;
+  padding: 14px 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: left;
+  user-select: none;
+}
+
+.board-roll-control .dice {
+  flex-shrink: 0;
+}
+
+.board-roll-control > span {
+  max-width: 190px;
+}
+
+.board-rollable {
+  cursor: pointer;
+}
+
+.board-rollable .board-roll-control > span {
+  color: var(--blue);
+}
+
+.board-rollable .board-grid {
+  border-radius: 12px;
+  transition: filter 150ms ease;
+}
+
+.board-rollable:hover .board-grid {
+  filter: brightness(1.02);
+}
+
+.board-rollable:active .board-grid {
+  filter: brightness(0.98);
+}
+
+.board-rollable:focus-visible {
+  outline: 3px solid rgba(52, 120, 229, 0.42);
+  outline-offset: -3px;
+}
+
+.board-is-rolling {
+  cursor: wait;
 }
 
 .board-grid {
@@ -1023,11 +1065,6 @@ h3,
   color: #766538;
   font-size: 0.78rem;
   line-height: 1.45;
-}
-
-.action-panel.exact-roll {
-  background: #fff0d5;
-  border-color: #e7b77b;
 }
 
 .draw-panel {
@@ -1466,6 +1503,12 @@ h3,
   gap: 12px;
 }
 
+@keyframes dice-roll {
+  0% { transform: translateY(0) rotate(-4deg) scale(1); }
+  50% { transform: translateY(-12px) rotate(176deg) scale(1.08); }
+  100% { transform: translateY(0) rotate(356deg) scale(1); }
+}
+
 @keyframes token-pulse {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
@@ -1569,7 +1612,7 @@ h3,
 
   .turn-banner {
     padding: 17px;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
   }
 
@@ -1597,10 +1640,6 @@ h3,
     height: 8px;
   }
 
-  .dice-wrap {
-    min-width: 64px;
-  }
-
   .game-layout {
     grid-template-columns: 1fr;
   }
@@ -1621,10 +1660,6 @@ h3,
   .action-panel {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .action-panel > .button {
-    width: 100%;
   }
 }
 
@@ -1683,14 +1718,15 @@ h3,
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .dice-wrap {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    justify-content: center;
-  }
-
   .board-wrap {
     padding: 6px 8px 0;
+  }
+
+  .board-roll-control {
+    min-height: 78px;
+    padding-top: 12px;
+    gap: 10px;
+    font-size: 0.74rem;
   }
 
   .board-grid {

@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
+import Dice from './Dice';
 import { TILE_DETAILS } from '../game/content';
 import { getEndPosition, getRemainingTiles } from '../game/engine';
 import type { GameState, Player, TileKind } from '../game/types';
@@ -49,16 +50,55 @@ function PlayerTokens({ players, currentPlayerId }: PlayerTokensProps) {
 
 interface BoardProps {
   game: GameState;
+  dieValue: number | null;
+  isRolling: boolean;
+  onRoll: () => void;
 }
 
-function Board({ game }: BoardProps) {
+function Board({ game, dieValue, isRolling, onRoll }: BoardProps) {
   const currentPlayer = game.players[game.currentPlayerIndex];
   const remaining = getRemainingTiles(game);
   const endPosition = getEndPosition(game);
   const playersAt = (position: number) => game.players.filter((player) => player.position === position);
+  const rollAvailable = (game.phase === 'building' && game.buildStep === 'roll')
+    || (game.phase === 'racing' && game.raceStep === 'roll' && !game.pendingCard);
+  const rollEnabled = rollAvailable && !isRolling;
+  let rollLabel = 'Last roll';
+
+  if (isRolling) {
+    rollLabel = 'Rolling…';
+  } else if (game.phase === 'building' && game.buildStep === 'roll') {
+    rollLabel = remaining <= 6 ? `Tap board · exact roll ${remaining}` : 'Tap board to roll & draw';
+  } else if (game.phase === 'racing' && game.raceStep === 'roll') {
+    rollLabel = 'Tap board to roll & move';
+  } else if (game.phase === 'building') {
+    rollLabel = 'Choose a drawn tile below';
+  } else if (game.phase === 'racing') {
+    rollLabel = 'Resolve the card to continue';
+  }
+
+  function handleRollKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!rollEnabled || (event.key !== 'Enter' && event.key !== ' ')) {
+      return;
+    }
+    event.preventDefault();
+    onRoll();
+  }
 
   return (
-    <div className="board-wrap">
+    <div
+      className={`board-wrap ${rollAvailable ? 'board-rollable' : ''} ${isRolling ? 'board-is-rolling' : ''}`}
+      onClick={rollEnabled ? onRoll : undefined}
+      onKeyDown={handleRollKeyDown}
+      role={rollAvailable ? 'button' : undefined}
+      tabIndex={rollAvailable ? 0 : undefined}
+      aria-disabled={rollAvailable ? !rollEnabled : undefined}
+      aria-label={rollAvailable ? (isRolling ? 'Rolling dice' : `${rollLabel}. Activate to roll`) : undefined}
+    >
+      <div className="board-roll-control">
+        <Dice value={dieValue} rolling={isRolling} />
+        <span role="status">{rollLabel}</span>
+      </div>
       <div className="board-grid" aria-label={game.phase === 'building' ? 'Track under construction' : 'Completed game track'}>
         {game.phase === 'building' ? (
           <>
