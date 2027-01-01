@@ -12,7 +12,7 @@ A local pass-and-play browser adaptation of the honey hunt board game for 2–4 
 - Dice movement, character-card decks, honey and bee bonuses, extra turns, skipped turns, and position swaps
 - Finish bonuses of 5, 4, 3, and 2 points
 - Final score breakdowns, shared wins for ties, and same-player rematches
-- Responsive layout for desktop and mobile
+- Tap-to-roll board controls with animated dice and a responsive mobile layout
 
 ## Digital rules
 
@@ -35,7 +35,7 @@ npm run build
 npm run preview
 ```
 
-The development and preview servers listen on `127.0.0.1` only. `npm test` runs the deterministic rules suite, and `npm run build` type-checks the app and creates the production bundle in `dist/`.
+The development and preview servers listen on `127.0.0.1` only. `npm test` runs the deterministic rules and board-control tests, and `npm run build` type-checks the app and creates the production bundle in `dist/`.
 
 ## Structure
 
