@@ -43,3 +43,9 @@ The development and preview servers listen on `127.0.0.1` only. `npm test` runs 
 - `src/game/content.ts` — tiles, character decks, colors, and track options
 - `src/game/engine.test.ts` — rules and edge-case tests
 - `src/components/` — setup, board, dice, scoreboard, card, and results UI
+
+## CI and GitHub Pages
+
+`.github/workflows/ci.yml` installs dependencies, runs the rules tests, and creates a production build for every pull request and every push to `main`. After a push to `main`, or a manual workflow run on `main`, the workflow also uploads `dist/` and deploys it with GitHub Actions.
+
+The repository’s Pages source is already set to **GitHub Actions**. Once the first `main` deployment finishes, the game will be available at [Bamse Honungsjakten on GitHub Pages](https://mikdahlq.github.io/bamse-honungsjakten/). Vite uses the `/bamse-honungsjakten/` base path so production assets resolve correctly on the project site.
