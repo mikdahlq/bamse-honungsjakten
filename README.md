@@ -1,5 +1,7 @@
 # Bamse Honungsjakten
 
+**[▶ Play it here](https://mikdahlq.github.io/bamse-honungsjakten/)**
+
 A local pass-and-play browser adaptation of the honey hunt board game for 2–4 players, built with React, TypeScript, and Vite. It runs entirely in the browser; no backend, account, or API is required.
 
 ## Included
